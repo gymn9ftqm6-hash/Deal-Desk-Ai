@@ -1,0 +1,42 @@
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { getSupabaseEnv } from "@/lib/env";
+
+export async function getSupabaseServerClient() {
+  const env = getSupabaseEnv();
+
+  if (!env) {
+    return null;
+  }
+
+  const cookieStore = await cookies();
+
+  return createServerClient(env.url, env.anonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          cookieStore.set(name, value, options);
+        });
+      }
+    }
+  });
+}
+
+export function getSupabaseAdminClient() {
+  const env = getSupabaseEnv();
+
+  if (!env?.serviceRoleKey) {
+    return null;
+  }
+
+  return createClient(env.url, env.serviceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  });
+}
